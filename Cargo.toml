@@ -27,7 +27,7 @@ emulation-compression = []
 tower-delay = ["dep:tower", "dep:pin-project-lite", "tokio/time"]
 
 [dependencies]
-wreq = { version = "6.0.0-rc.23", default-features = false }
+wreq = { version = "6.0.0-rc.28", default-features = false }
 serde = { version = "1.0.228", features = ["derive"], optional = true }
 typed-builder = { version = "0.23.2", optional = true }
 strum = { version = "0.27.2", optional = true }
@@ -97,3 +97,6 @@ required-features = ["tower-delay"]
 name = "tower_jitter_delay"
 path = "examples/tower_jitter_delay.rs"
 required-features = ["tower-delay"]
+
+[patch.crates-io]
+wreq = { git = "https://github.com/clouedoc/wreq.git", rev = "4e5c2d70" }

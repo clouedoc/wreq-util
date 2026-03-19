@@ -16,19 +16,19 @@ macro_rules! tls_options {
             .enable_ech_grease(true)
             .pre_shared_key(true)
             .psk_skip_session_tickets(true)
-            .key_shares_limit(3)
+            .key_shares(KEY_SHARES_3_MLKEM)
             .certificate_compression_algorithms(CERT_COMPRESSION_ALGORITHM))
     };
     (2, $cipher_list:expr, $curves:expr) => {
         tls_options!(@build tls_options!(@base FirefoxTlsConfig::builder(), $cipher_list, $curves)
-            .key_shares_limit(2))
+            .key_shares(KEY_SHARES_2))
     };
     (3, $cipher_list:expr, $curves:expr) => {
         tls_options!(@build tls_options!(@base FirefoxTlsConfig::builder(), $cipher_list, $curves)
             .session_ticket(false)
             .enable_ech_grease(true)
             .psk_dhe_ke(false)
-            .key_shares_limit(2))
+            .key_shares(KEY_SHARES_2))
     };
     (4, $cipher_list:expr, $curves:expr) => {
         tls_options!(@build tls_options!(@base FirefoxTlsConfig::builder(), $cipher_list, $curves)
@@ -37,7 +37,7 @@ macro_rules! tls_options {
             .session_ticket(true)
             .pre_shared_key(true)
             .psk_skip_session_tickets(true)
-            .key_shares_limit(3)
+            .key_shares(KEY_SHARES_3_MLKEM)
             .certificate_compression_algorithms(CERT_COMPRESSION_ALGORITHM))
     };
     (5, $cipher_list:expr, $curves:expr) => {
@@ -45,7 +45,7 @@ macro_rules! tls_options {
             .enable_ech_grease(true)
             .pre_shared_key(true)
             .psk_skip_session_tickets(true)
-            .key_shares_limit(2)
+            .key_shares(KEY_SHARES_2)
             .certificate_compression_algorithms(CERT_COMPRESSION_ALGORITHM))
     };
     (6, $cipher_list:expr, $curves:expr) => {
@@ -54,7 +54,7 @@ macro_rules! tls_options {
             .enable_signed_cert_timestamps(true)
             .session_ticket(false)
             .psk_dhe_ke(false)
-            .key_shares_limit(3)
+            .key_shares(KEY_SHARES_3_MLKEM)
             .certificate_compression_algorithms(CERT_COMPRESSION_ALGORITHM))
     };
 }
@@ -169,6 +169,12 @@ pub const EXTENSION_PERMUTATION_INDICES: &[ExtensionType] = &[
     ExtensionType::ENCRYPTED_CLIENT_HELLO,
 ];
 
+/// First 2 key shares from CURVES_1: X25519, P-256
+pub const KEY_SHARES_2: &[KeyShare] = &[KeyShare::X25519, KeyShare::P256];
+
+/// First 3 key shares from CURVES_2: X25519MLKEM768, X25519, P-256
+pub const KEY_SHARES_3_MLKEM: &[KeyShare] = &[KeyShare::X25519_MLKEM768, KeyShare::X25519, KeyShare::P256];
+
 #[derive(TypedBuilder)]
 pub struct FirefoxTlsConfig {
     #[builder(default = SIGALGS_LIST)]
@@ -202,7 +208,7 @@ pub struct FirefoxTlsConfig {
     record_size_limit: u16,
 
     #[builder(default, setter(into))]
-    key_shares_limit: Option<u8>,
+    key_shares: Option<&'static [KeyShare]>,
 
     #[builder(default = true, setter(into))]
     psk_dhe_ke: bool,
@@ -229,7 +235,6 @@ impl From<FirefoxTlsConfig> for TlsOptions {
             .alpn_protocols([AlpnProtocol::HTTP2, AlpnProtocol::HTTP1])
             .min_tls_version(TlsVersion::TLS_1_2)
             .max_tls_version(TlsVersion::TLS_1_3)
-            .key_shares_limit(val.key_shares_limit)
             .pre_shared_key(val.pre_shared_key)
             .psk_skip_session_ticket(val.psk_skip_session_tickets)
             .psk_dhe_ke(val.psk_dhe_ke)
@@ -237,6 +242,10 @@ impl From<FirefoxTlsConfig> for TlsOptions {
             .extension_permutation(val.extension_permutation)
             .aes_hw_override(true)
             .random_aes_hw_override(true);
+
+        if let Some(key_shares) = val.key_shares {
+            builder = builder.key_shares(key_shares);
+        }
 
         if let Some(cert_compression_algorithms) = val.certificate_compression_algorithms {
             builder = builder.certificate_compression_algorithms(cert_compression_algorithms)
